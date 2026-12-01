@@ -61,7 +61,7 @@ The retry keeps the outputs of earlier steps, takes the worktree lock again, and
 preflight → spec → plan
   → plan_cross_check   (spec ↔ plan only, until 0 findings, at most 2 passes)
   → test
-  → cross_check        (spec ↔ plan ↔ tests, until 0 findings, at most 3 passes)
+  → cross_check        (spec ↔ plan ↔ tests, until 0 findings, at most 2 passes)
   → implement
   → review_cycle       (review → address-review, until 0 review issues, at most 3 cycles)
   → report

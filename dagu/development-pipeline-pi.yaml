@@ -211,7 +211,7 @@ steps:
                 rewind_to: test
                 form: *answers_form
 
-    # Repeats until a clean pass or blocked, at most 3 passes.
+    # Repeats until a clean pass or blocked, at most 2 passes.
     # If the final pass ends done, continue to implement even if it found and resolved findings.
     -   id: cross_check
         depends: [ test_answers ]
@@ -228,7 +228,7 @@ steps:
             repeat: until
             condition: "${CROSS_CHECK.status}:${CROSS_CHECK.findings}"
             expected: "re:^(blocked:.*|done:0)$"
-            limit: 3
+            limit: 2
 
     -   id: cross_check_answers
         depends: [ cross_check ]
