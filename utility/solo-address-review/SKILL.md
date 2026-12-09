@@ -4,6 +4,8 @@ description: Validate findings from any code review and fix confirmed issues wit
 disable-model-invocation: true
 ---
 
+Start this skill now, without waiting for a further request.
+
 ## Inputs
 
 - A review provided as inline text or a file path. Accept any review format. If neither is supplied, use `REVIEW.md` in the current working directory.

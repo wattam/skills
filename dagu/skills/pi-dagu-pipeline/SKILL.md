@@ -4,6 +4,8 @@ description: Run the development pipeline unattended with Pi through the Dagu wo
 disable-model-invocation: true
 ---
 
+Start this skill now, without waiting for a further request.
+
 ## Inputs
 
 - A feature or bug description as text or a file path. Required.

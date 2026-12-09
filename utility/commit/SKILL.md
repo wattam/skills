@@ -4,6 +4,8 @@ description: Write a Conventional Commits message for staged or specified files 
 disable-model-invocation: true
 ---
 
+Start this skill now, without waiting for a further request.
+
 ## Main Objective
 
 Commit a set of changes with a concise Conventional Commits message that I approve first.

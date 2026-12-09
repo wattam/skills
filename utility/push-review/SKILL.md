@@ -4,6 +4,8 @@ description: Post a local code review to a GitHub pull request as inline review 
 disable-model-invocation: true
 ---
 
+Start this skill now, without waiting for a further request.
+
 ## Main Objective
 
 Post every finding of a local review file as an inline comment on a GitHub pull request. Submit them as one review with no summary and no verdict.

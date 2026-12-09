@@ -4,6 +4,8 @@ description: Generate a minimal AGENTS.md for the current repository.
 disable-model-invocation: true
 ---
 
+Start this skill now, without waiting for a further request.
+
 ## Main Objective
 
 Create a minimal AGENTS.md containing only information an agent could not infer by investigating the repository. Every line must pass: "The agent would make mistakes without this?" If no, cut it.

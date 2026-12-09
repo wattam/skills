@@ -4,6 +4,8 @@ description: Cross-check a specification, implementation plan, and test document
 disable-model-invocation: true
 ---
 
+Start this skill now, without waiting for a further request.
+
 Flow: `spec → plan → test → cross-check → implement → review → address-review`. `test` runs before `implement` (test-first) or after it. Stages may be skipped; `spec → plan → implement` is a valid short flow.
 
 ## Inputs

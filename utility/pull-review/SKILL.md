@@ -4,6 +4,8 @@ description: Pull every review, comment, and conversation from a GitHub pull req
 disable-model-invocation: true
 ---
 
+Start this skill now, without waiting for a further request.
+
 ## Main Objective
 
 Write all review activity of a GitHub pull request to `REVIEW.md` in the current working directory.
