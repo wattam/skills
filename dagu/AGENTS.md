@@ -22,12 +22,12 @@ Put every `SKILL.md` in `skills/<name>/`. The install scripts install every `SKI
 ## Launcher skill conventions
 
 - Update `pi-dagu-pipeline` when the workflow name, a parameter, a human task step ID or form field, the `report` step, or the lock file name or format changes.
-- Relay human input unchanged. Never answer a pipeline question or continue a loop without user input.
+- Relay human input unchanged. Never answer a pipeline question without user input.
 - Start `dagu start-all` in the background when no active scheduler is registered. Never stop a Dagu process.
 
 ## Workflow conventions
 
-- `development-pipeline-pi.yaml` holds two YAML documents: the main workflow and the `review-cycle` sub-workflow. YAML anchors do not cross documents. Each document sets `harness.provider: pi`.
+- `development-pipeline-pi.yaml` holds two YAML documents: the main workflow and the `review-cycle` sub-workflow. YAML anchors do not cross documents. Each document sets `harness.provider: pi` and `harness.model: claude-agent/opus`. Each `harness.run` step sets its own `thinking` level.
 - Human tasks are allowed only in the main document.
 - Define the global queue `development-pipeline` in the Dagu config.
 - The `handler_on.init` handler takes the per-worktree lock `<git dir>/dagu-development-pipeline.lock`, holding `<workflow> <run ID>`. It runs on every run and every `dagu retry`. The `handler_on.exit` handler removes it. Keep the lock out of `preflight`: `dagu retry --step` skips `preflight`.
@@ -41,7 +41,7 @@ Put every `SKILL.md` in `skills/<name>/`. The install scripts install every `SKI
 - Every stage step validates the `## Result` JSON object `{status, folder, findings, questions, answers}` with an `output_schema`. Change the `## Result` section of every stage skill and every `output_schema` in the workflow together.
 - The final message of every stage skill is only the `## Result` JSON object: no prose, heading, or code fence before or after it. Keep that rule in the `## Result` and `## Unattended operation` sections of every stage skill.
 - The workflow runs `plan_cross_check` after plan and before test with `dagu-cross-check <folder> spec-plan` for at most 2 passes. It runs `cross_check` after test with `dagu-cross-check <folder> all` for at most 2 passes. Each loop stops early when `findings` is `0` or the stage ends `blocked`. Reaching the limit with `done` and findings above `0` continues to the next stage: those findings were resolved and none stayed open. Only `blocked` pauses a cross-check loop at its human task. Keep the pre-test check independent of existing test documents and test files.
-- The review loop stops when `dagu-review` reports `0` findings or the cycle ends `blocked`, with a limit of 3 cycles before human input. If the third cycle ends `done` and its review found issues, pause at `review_answers` before any more cycles. Keep that meaning of `findings` in `dagu-cross-check` and `dagu-review`.
+- The review loop stops when `dagu-review` reports `0` findings or the cycle ends `blocked`, with a limit of 2 cycles. Reaching the limit with `done` continues to `report`, which counts the unresolved review issues. Only `blocked` pauses the review loop at `review_answers`. Keep that meaning of `findings` in `dagu-cross-check` and `dagu-review`.
 
 ## Verification
 

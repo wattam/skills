@@ -20,6 +20,7 @@ env:
 
 harness:
     provider: pi
+    model: claude-agent/opus
 
 # init writes "<workflow> <run ID>" to the lock in the worktree's git dir on every run and retry.
 # The exit handler removes only its own lock.
@@ -78,6 +79,7 @@ steps:
         depends: [ preflight ]
         action: harness.run
         with:
+            thinking: high
             prompt: /skill:dagu-spec ${REQUEST}
         output_schema: &stage_schema
             type: object
@@ -129,6 +131,7 @@ steps:
             -   condition: "${SPEC.status}"
                 expected: done
         with:
+            thinking: high
             prompt: /skill:dagu-plan ${SPEC.folder}
         output_schema: *stage_schema
         output: PLAN
@@ -158,6 +161,7 @@ steps:
             -   condition: "${PLAN.status}"
                 expected: done
         with:
+            thinking: medium
             prompt: /skill:dagu-cross-check ${SPEC.folder} spec-plan
         output_schema: *stage_schema
         output: PLAN_CROSS_CHECK
@@ -191,6 +195,7 @@ steps:
             -   condition: "${PLAN_CROSS_CHECK.status}"
                 expected: done
         with:
+            thinking: medium
             prompt: /skill:dagu-test ${SPEC.folder}
         output_schema: *stage_schema
         output: TEST
@@ -220,6 +225,7 @@ steps:
             -   condition: "${TEST.status}"
                 expected: done
         with:
+            thinking: high
             prompt: /skill:dagu-cross-check ${SPEC.folder} all
         output_schema: *stage_schema
         output: CROSS_CHECK
@@ -253,6 +259,7 @@ steps:
             -   condition: "${CROSS_CHECK.status}"
                 expected: done
         with:
+            thinking: medium
             prompt: /skill:dagu-implement ${SPEC.folder}
         output_schema: *stage_schema
         output: IMPLEMENT
@@ -273,7 +280,8 @@ steps:
                 rewind_to: implement
                 form: *answers_form
 
-    # Repeats review → address-review until a clean review or blocked, at most 3 cycles before human input.
+    # Repeats review → address-review until a clean review or blocked, at most 2 cycles.
+    # If the final cycle ends done, continue to report even if its review found issues.
     -   id: review_cycle
         depends: [ implement_answers ]
         action: dag.run
@@ -292,21 +300,18 @@ steps:
             repeat: until
             condition: "${REVIEW_CYCLE.outputValues.status}:${REVIEW_CYCLE.outputValues.findings}"
             expected: "re:^(blocked:.*|done:0)$"
-            limit: 3
+            limit: 2
 
     -   id: review_answers
         depends: [ review_cycle ]
         action: human.task
         preconditions:
-            -   condition: "${REVIEW_CYCLE.outputValues.status}:${REVIEW_CYCLE.outputValues.findings}"
-                expected: "re:^(blocked:.*|done:[1-9][0-9]*)$"
+            -   condition: "${REVIEW_CYCLE.outputValues.status}"
+                expected: blocked
         continue_on: skipped
         with:
             prompt: |
-                review ended with status ${REVIEW_CYCLE.outputValues.status} and ${REVIEW_CYCLE.outputValues.findings} issues in its last pass.
-                Blocked: push back with answers to the questions below.
-                Issues found on the third review: push back with "continue" to run up to 3 more cycles.
-                Complete ends the run.
+                review is blocked. Push back with answers to re-run the review cycle. Complete ends the run.
                 ${REVIEW_CYCLE.outputValues.questions}
             push_back:
                 rewind_to: review_cycle
@@ -350,6 +355,7 @@ env:
 
 harness:
     provider: pi
+    model: claude-agent/opus
 
 steps:
     # FEEDBACK holds the answers of the latest push-back, which can come from an earlier stage.
@@ -373,6 +379,7 @@ steps:
         depends: [ feedback ]
         action: harness.run
         with:
+            thinking: medium
             prompt: |
                 /skill:dagu-review ${FOLDER}
 
@@ -408,6 +415,7 @@ steps:
             -   condition: ls ${FOLDER}/*-REVIEW.md
         continue_on: skipped
         with:
+            thinking: medium
             prompt: |
                 /skill:dagu-address-review ${FOLDER}
 
