@@ -27,7 +27,8 @@ Put every `SKILL.md` in `skills/<name>/`. The install scripts install every `SKI
 
 ## Workflow conventions
 
-- `development-pipeline-pi.yaml` holds two YAML documents: the main workflow and the `review-cycle` sub-workflow. YAML anchors do not cross documents. Each document sets `harness.provider: pi` and `harness.model: claude-agent/opus`. Each `harness.run` step sets its own `thinking` level.
+- `development-pipeline-pi.yaml` holds two YAML documents: the main workflow and the `review-cycle` sub-workflow. YAML anchors do not cross documents. Each document sets `harness.provider: pi`.
+- Model and thinking: the `harness_settings` step outputs `HARNESS` as `{model, high, medium}`. It holds `claude-agent/opus`, `high`, and `medium`, or empty strings when the `PI_DEFAULTS` param is `true`. Dagu omits empty harness flags, so Pi uses its own defaults. The main document sets `harness.model: ${HARNESS.model}`. Each `harness.run` step sets `thinking` to `${HARNESS.high}` or `${HARNESS.medium}`. `review_cycle` passes `MODEL` and `THINKING` to `review-cycle`. Change the per-stage settings only in `harness_settings`.
 - Human tasks are allowed only in the main document.
 - Define the global queue `development-pipeline` in the Dagu config.
 - The `handler_on.init` handler takes the per-worktree lock `<git dir>/dagu-development-pipeline.lock`, holding `<workflow> <run ID>`. It runs on every run and every `dagu retry`. The `handler_on.exit` handler removes it. Keep the lock out of `preflight`: `dagu retry --step` skips `preflight`.

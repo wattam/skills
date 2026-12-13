@@ -13,14 +13,19 @@ params:
         type: string
         required: true
         description: Absolute path of the project repository.
+    -   name: PI_DEFAULTS
+        type: boolean
+        default: false
+        description: Use the model and thinking level set in Pi instead of the workflow's per-stage settings.
 
 env:
     # Stages run without idle gaps, so the cheaper 5-minute cache write is enough.
     -   PI_CACHE_RETENTION: short
 
+# HARNESS.model is empty when PI_DEFAULTS is true. Dagu omits empty flags, so Pi uses its own default.
 harness:
     provider: pi
-    model: claude-agent/opus
+    model: ${HARNESS.model}
 
 # init writes "<workflow> <run ID>" to the lock in the worktree's git dir on every run and retry.
 # The exit handler removes only its own lock.
@@ -75,11 +80,22 @@ steps:
                 exit 1
             fi
 
-    -   id: spec
+    # Empty values omit --model and --thinking, so Pi uses its own defaults.
+    -   id: harness_settings
         depends: [ preflight ]
+        run: |
+            if [ "$(printenv PI_DEFAULTS)" = true ]; then
+                echo '{"model": "", "high": "", "medium": ""}'
+            else
+                echo '{"model": "claude-agent/opus", "high": "high", "medium": "medium"}'
+            fi
+        output: HARNESS
+
+    -   id: spec
+        depends: [ harness_settings ]
         action: harness.run
         with:
-            thinking: high
+            thinking: ${HARNESS.high}
             prompt: /skill:dagu-spec ${REQUEST}
         output_schema: &stage_schema
             type: object
@@ -131,7 +147,7 @@ steps:
             -   condition: "${SPEC.status}"
                 expected: done
         with:
-            thinking: high
+            thinking: ${HARNESS.high}
             prompt: /skill:dagu-plan ${SPEC.folder}
         output_schema: *stage_schema
         output: PLAN
@@ -161,7 +177,7 @@ steps:
             -   condition: "${PLAN.status}"
                 expected: done
         with:
-            thinking: medium
+            thinking: ${HARNESS.medium}
             prompt: /skill:dagu-cross-check ${SPEC.folder} spec-plan
         output_schema: *stage_schema
         output: PLAN_CROSS_CHECK
@@ -195,7 +211,7 @@ steps:
             -   condition: "${PLAN_CROSS_CHECK.status}"
                 expected: done
         with:
-            thinking: medium
+            thinking: ${HARNESS.medium}
             prompt: /skill:dagu-test ${SPEC.folder}
         output_schema: *stage_schema
         output: TEST
@@ -225,7 +241,7 @@ steps:
             -   condition: "${TEST.status}"
                 expected: done
         with:
-            thinking: high
+            thinking: ${HARNESS.high}
             prompt: /skill:dagu-cross-check ${SPEC.folder} all
         output_schema: *stage_schema
         output: CROSS_CHECK
@@ -259,7 +275,7 @@ steps:
             -   condition: "${CROSS_CHECK.status}"
                 expected: done
         with:
-            thinking: medium
+            thinking: ${HARNESS.medium}
             prompt: /skill:dagu-implement ${SPEC.folder}
         output_schema: *stage_schema
         output: IMPLEMENT
@@ -295,6 +311,8 @@ steps:
                 FOLDER: ${SPEC.folder}
                 FEEDBACK: ${answers}
                 PREVIOUS_STDOUT: ${DAG_PUSHBACK_PREVIOUS_STDOUT_FILE}
+                MODEL: ${HARNESS.model}
+                THINKING: ${HARNESS.medium}
         output: REVIEW_CYCLE
         repeat_policy:
             repeat: until
@@ -348,14 +366,17 @@ params:
     -   FOLDER: ""
     -   FEEDBACK: ""
     -   PREVIOUS_STDOUT: ""
+    -   MODEL: ""
+    -   THINKING: ""
 
 env:
     # Stages run without idle gaps, so the cheaper 5-minute cache write is enough.
     -   PI_CACHE_RETENTION: short
 
+# Empty MODEL and THINKING omit their flags, so Pi uses its own defaults.
 harness:
     provider: pi
-    model: claude-agent/opus
+    model: ${MODEL}
 
 steps:
     # FEEDBACK holds the answers of the latest push-back, which can come from an earlier stage.
@@ -379,7 +400,7 @@ steps:
         depends: [ feedback ]
         action: harness.run
         with:
-            thinking: medium
+            thinking: ${THINKING}
             prompt: |
                 /skill:dagu-review ${FOLDER}
 
@@ -415,7 +436,7 @@ steps:
             -   condition: ls ${FOLDER}/*-REVIEW.md
         continue_on: skipped
         with:
-            thinking: medium
+            thinking: ${THINKING}
             prompt: |
                 /skill:dagu-address-review ${FOLDER}
 
