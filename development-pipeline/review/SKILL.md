@@ -88,6 +88,7 @@ Flow: `spec → plan → test → cross-check → implement → review → addre
 ## Investigation discipline
 
 - Do not run tests, install dependencies, or trigger any code execution.
+- Do not implement or prototype fixes, in the repository or elsewhere.
 - Do not modify the code under review, the spec, the plan, or the stage reports. The only file this skill writes or deletes is its own `REVIEW.md` report.
 - Use version control only for read-only inspection.
 

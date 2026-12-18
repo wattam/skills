@@ -52,6 +52,7 @@ An orchestrator runs this skill in a fresh session. No human reads the session.
 ## Content rules
 
 - Optimized for LLM consumption: short declarative sentences, explicit identifiers, no rhetorical flourish.
+- Do not implement or prototype the requested change, in the repository or elsewhere. Do not create or edit code.
 - Use version control only for read-only inspection.
 - Describe **WHAT** changes and **WHY** to scope it. Do not describe **HOW**.
 - The spec must be **self-contained**. Everything needed to scope the work must appear in the spec. Do not write "see the ticket" or "as discussed"; inline the information.

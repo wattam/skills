@@ -75,6 +75,7 @@ Review code changes against loose context and write a `REVIEW.md`.
 ## Investigation discipline
 
 - Do not run tests, install dependencies, or trigger any code execution.
+- Do not implement or prototype fixes, in the repository or elsewhere.
 - Do not modify the code under review or the context document. The only file this skill writes is its own `REVIEW.md` report.
 
 ## File structure

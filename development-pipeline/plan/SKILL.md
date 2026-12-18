@@ -44,6 +44,7 @@ A folder path containing a file ending with `SPEC.md`. Expected location: `specs
 - Each Acceptance criterion names its exact check: a command to run or an observable assertion.
 - Include running the project's full test suite, with its exact command, as an Acceptance criterion unless I exclude it.
 - A criterion can require tests authored in the `test` stage. That stage runs before or after `implement`, so state the behavior those tests must verify, not a test file or test name.
+- Do not implement or prototype the plan, in the repository or elsewhere. Do not create or edit code. Code blocks in the plan document are allowed.
 - Use version control only for read-only inspection.
 
 ## File structure
