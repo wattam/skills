@@ -13,19 +13,18 @@ params:
         type: string
         required: true
         description: Absolute path of the project repository.
-    -   name: PI_DEFAULTS
-        type: boolean
-        default: false
-        description: Use the model and thinking level set in Pi instead of the workflow's per-stage settings.
+    -   name: MODE
+        type: string
+        default: default
+        enum: [ default, claude-mode, gpt-mode, custom-mode ]
+        description: Model and thinking level per stage. `default` uses the settings in Pi. The other modes are defined in the harness_settings step.
 
 env:
     # Stages run without idle gaps, so the cheaper 5-minute cache write is enough.
     -   PI_CACHE_RETENTION: short
 
-# HARNESS.model is empty when PI_DEFAULTS is true. Dagu omits empty flags, so Pi uses its own default.
 harness:
     provider: pi
-    model: ${HARNESS.model}
 
 # init writes "<workflow> <run ID>" to the lock in the worktree's git dir on every run and retry.
 # The exit handler removes only its own lock.
@@ -80,22 +79,62 @@ steps:
                 exit 1
             fi
 
-    # Empty values omit --model and --thinking, so Pi uses its own defaults.
+    # Maps MODE to "<model> <thinking>" per stage and outputs {"<stage step ID>": {"model", "thinking"}}.
+    # In default mode the values are empty. Dagu omits empty flags, so Pi uses its own defaults.
     -   id: harness_settings
         depends: [ preflight ]
         run: |
-            if [ "$(printenv PI_DEFAULTS)" = true ]; then
-                echo '{"model": "", "high": "", "medium": ""}'
-            else
-                echo '{"model": "claude-agent/opus", "high": "high", "medium": "medium"}'
-            fi
+            claude=claude-agent/opus
+            gpt=openai/gpt-6.3-astra
+            mode="$(printenv MODE)"
+            case "$mode" in
+                default)
+                    spec="" plan="" plan_cross_check="" test="" cross_check="" implement="" review_cycle=""
+                    ;;
+                claude-mode)
+                    spec="$claude high"
+                    plan="$claude high"
+                    plan_cross_check="$claude medium"
+                    test="$claude medium"
+                    cross_check="$claude medium"
+                    implement="$claude medium"
+                    review_cycle="$claude medium"
+                    ;;
+                gpt-mode)
+                    spec="$gpt medium"
+                    plan="$gpt medium"
+                    plan_cross_check="$gpt medium"
+                    test="$gpt medium"
+                    cross_check="$gpt medium"
+                    implement="$gpt medium"
+                    review_cycle="$gpt medium"
+                    ;;
+                custom-mode)
+                    spec="$claude high"
+                    plan="$claude high"
+                    plan_cross_check="$gpt medium"
+                    test="$gpt medium"
+                    cross_check="$claude medium"
+                    implement="$gpt medium"
+                    review_cycle="$gpt medium"
+                    ;;
+                *)
+                    echo "Unknown MODE: $mode" >&2
+                    exit 1
+                    ;;
+            esac
+            stage() {
+                printf '"%s": {"model": "%s", "thinking": "%s"}' "$1" "${2% *}" "${2#* }"
+            }
+            echo "{$(stage spec "$spec"), $(stage plan "$plan"), $(stage plan_cross_check "$plan_cross_check"), $(stage test "$test"), $(stage cross_check "$cross_check"), $(stage implement "$implement"), $(stage review_cycle "$review_cycle")}"
         output: HARNESS
 
     -   id: spec
         depends: [ harness_settings ]
         action: harness.run
         with:
-            thinking: ${HARNESS.high}
+            model: ${HARNESS.spec.model}
+            thinking: ${HARNESS.spec.thinking}
             prompt: /skill:dagu-spec ${REQUEST}
         output_schema: &stage_schema
             type: object
@@ -147,7 +186,8 @@ steps:
             -   condition: "${SPEC.status}"
                 expected: done
         with:
-            thinking: ${HARNESS.high}
+            model: ${HARNESS.plan.model}
+            thinking: ${HARNESS.plan.thinking}
             prompt: /skill:dagu-plan ${SPEC.folder}
         output_schema: *stage_schema
         output: PLAN
@@ -177,7 +217,8 @@ steps:
             -   condition: "${PLAN.status}"
                 expected: done
         with:
-            thinking: ${HARNESS.medium}
+            model: ${HARNESS.plan_cross_check.model}
+            thinking: ${HARNESS.plan_cross_check.thinking}
             prompt: /skill:dagu-cross-check ${SPEC.folder} spec-plan
         output_schema: *stage_schema
         output: PLAN_CROSS_CHECK
@@ -211,7 +252,8 @@ steps:
             -   condition: "${PLAN_CROSS_CHECK.status}"
                 expected: done
         with:
-            thinking: ${HARNESS.medium}
+            model: ${HARNESS.test.model}
+            thinking: ${HARNESS.test.thinking}
             prompt: /skill:dagu-test ${SPEC.folder}
         output_schema: *stage_schema
         output: TEST
@@ -241,7 +283,8 @@ steps:
             -   condition: "${TEST.status}"
                 expected: done
         with:
-            thinking: ${HARNESS.high}
+            model: ${HARNESS.cross_check.model}
+            thinking: ${HARNESS.cross_check.thinking}
             prompt: /skill:dagu-cross-check ${SPEC.folder} all
         output_schema: *stage_schema
         output: CROSS_CHECK
@@ -275,7 +318,8 @@ steps:
             -   condition: "${CROSS_CHECK.status}"
                 expected: done
         with:
-            thinking: ${HARNESS.medium}
+            model: ${HARNESS.implement.model}
+            thinking: ${HARNESS.implement.thinking}
             prompt: /skill:dagu-implement ${SPEC.folder}
         output_schema: *stage_schema
         output: IMPLEMENT
@@ -311,8 +355,8 @@ steps:
                 FOLDER: ${SPEC.folder}
                 FEEDBACK: ${answers}
                 PREVIOUS_STDOUT: ${DAG_PUSHBACK_PREVIOUS_STDOUT_FILE}
-                MODEL: ${HARNESS.model}
-                THINKING: ${HARNESS.medium}
+                MODEL: ${HARNESS.review_cycle.model}
+                THINKING: ${HARNESS.review_cycle.thinking}
         output: REVIEW_CYCLE
         repeat_policy:
             repeat: until

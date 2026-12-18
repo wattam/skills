@@ -42,7 +42,7 @@ To start and follow a run from an agent session, see [Starting a run from an age
 |---------------|----------|----------------------------------------------------------------------|
 | `REQUEST`     | yes      | Feature or bug description, as text or a file path.                  |
 | `PROJECT_DIR` | yes      | Absolute path of the project repository. Every stage runs from here. |
-| `PI_DEFAULTS` | no       | `true` uses the model and thinking level set in Pi for every stage. Default `false`. |
+| `MODE`        | no       | Model and thinking level per stage: `default`, `claude-mode`, `gpt-mode`, or `custom-mode`. Default `default`. See [Modes](#modes). |
 
 The run fails at `preflight` when the project has uncommitted changes outside `specs/`. It ends `Aborted` at `onInit` when another run is `Queued`, `Running`, or `Waiting` in the same worktree. Runs in different worktrees or projects run in parallel. To run two pipelines on one repository, give each its own worktree (`git worktree add`).
 
@@ -55,6 +55,24 @@ dagu retry --run-id <run-id> --step <failed step> --downstream development-pipel
 ```
 
 The retry keeps the outputs of earlier steps, takes the worktree lock again, and skips `preflight`. A full `dagu retry` without `--step` re-runs `preflight`, which fails on the uncommitted changes of earlier stages. `dagu retry` runs in the foreground until the run finishes or pauses.
+
+## Modes
+
+| Stage | `claude-mode` | `gpt-mode` | `custom-mode` |
+| --- | --- | --- | --- |
+| `spec` | claude / high | gpt / medium | claude / high |
+| `plan` | claude / high | gpt / medium | claude / high |
+| `plan_cross_check` | claude / medium | gpt / medium | gpt / medium |
+| `test` | claude / medium | gpt / medium | gpt / medium |
+| `cross_check` | claude / medium | gpt / medium | claude / medium |
+| `implement` | claude / medium | gpt / medium | gpt / medium |
+| `review_cycle` | claude / medium | gpt / medium | gpt / medium |
+
+- `claude` is `claude-agent/opus`. `gpt` is `openai/gpt-6.3-astra`.
+- `review_cycle` covers `review` and `address_review`.
+- In `default` mode, no stage passes `--model` or `--thinking`. Pi uses its configured defaults.
+
+Pass the mode as a parameter, for example `MODE=custom-mode`.
 
 ## Flow
 
@@ -69,8 +87,7 @@ preflight → harness_settings → spec → plan
 ```
 
 - Each stage runs its skill in a fresh Pi session: `/skill:dagu-spec ${REQUEST}`, then `/skill:dagu-<stage> <spec folder>`.
-- By default, every stage uses the model `claude-agent/opus`. Each `harness.run` step sets its thinking level: `high` for `spec`, `plan`, and `cross_check`; `medium` for `plan_cross_check`, `test`, `implement`, `review`, and `address_review`. Every pass of a loop uses the same level.
-- With `PI_DEFAULTS=true`, no stage passes `--model` or `--thinking`. Pi uses its configured defaults. The `harness_settings` step picks the settings once per run. A retry keeps the settings of the original run.
+- `MODE` sets the model and thinking level per stage. See [Modes](#modes). Every pass of a loop uses the same settings. The `harness_settings` step picks the settings once per run. A retry keeps the settings of the original run.
 - `plan_cross_check` invokes `/skill:dagu-cross-check <spec folder> spec-plan`. It ignores existing test documents and test files. `test` starts only after this loop reports `done`.
 - `cross_check` invokes `/skill:dagu-cross-check <spec folder> all` after `test`. Both cross-check loops count all findings discovered in the last pass, including those fixed or dropped as intended. Each loop stops early on a clean or blocked pass. On reaching the limit with `done`, the workflow continues to the next stage even if the last pass found issues: a `done` pass leaves no open finding.
 - Each stage ends with the JSON line its skill's `## Result` section defines. See **Result line** in [Differences from `development-pipeline`](#differences-from-development-pipeline). The workflow checks it against a JSON schema. Output in any other form fails the step after one retry.

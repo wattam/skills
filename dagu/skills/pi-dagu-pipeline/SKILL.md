@@ -10,7 +10,7 @@ Start this skill now, without waiting for a further request.
 
 - A feature or bug description as text or a file path. Required.
 - Optional project repository path. Default to the current working directory. Resolve it to an absolute path.
-- Optional request to use the model and thinking level set in Pi. Default to the workflow's per-stage settings.
+- Optional mode: `default`, `claude-mode`, `gpt-mode`, or `custom-mode`. It sets the model and thinking level per stage. `default` uses the settings in Pi. Default: `default`.
 - Optional run ID of an existing `development-pipeline-pi` run. When given, skip steps 3–5 and monitor that run.
 
 ## Detached launch
@@ -30,7 +30,7 @@ To launch `dagu <arguments>` detached, start it in the background so it keeps ru
    - Active run of another workflow: give me its run ID and workflow name, and stop.
 5. Start the run. Build the run ID `pi-<kebab-case summary of the request, at most 40 characters>-<YYYYMMDDHHMMSS>`. Use only lowercase letters, digits, and dashes. When the description is text, write it unchanged to a new file under the system temporary directory, and use that file path as `<request path>`. When the description is a file path, resolve it to an absolute path and use that path. Every workflow stage runs in the project directory, so a relative path would resolve against it. The shell would expand `$`, backticks, double quotes, and backslashes in inline text. Run:
    `dagu enqueue --run-id <run-id> development-pipeline-pi -- "REQUEST=<request path>" "PROJECT_DIR=<absolute project path>"`.
-   Append `"PI_DEFAULTS=true"` when I asked for the model and thinking level set in Pi.
+   Append `"MODE=<mode>"` when I named a mode.
    Give me the run ID.
 6. Track the run. Use `## Track the run`. Report each newly finished stage in one line. Report nothing between changes.
    - `Queued` for 3 minutes: repeat step 2. If the run is still `Queued` 3 minutes after that check, tell me once that the scheduler has not picked it up. Continue monitoring.
