@@ -60,8 +60,8 @@ The retry keeps the outputs of earlier steps, takes the worktree lock again, and
 
 | Stage | `claude-mode` | `gpt-mode` | `custom-mode` |
 | --- | --- | --- | --- |
-| `spec` | claude / high | gpt / medium | claude / high |
-| `plan` | claude / high | gpt / medium | claude / high |
+| `spec` | claude / medium | gpt / medium | claude / medium |
+| `plan` | claude / medium | gpt / medium | claude / medium |
 | `plan_cross_check` | claude / medium | gpt / medium | gpt / medium |
 | `test` | claude / medium | gpt / medium | gpt / medium |
 | `cross_check` | claude / medium | gpt / medium | claude / medium |

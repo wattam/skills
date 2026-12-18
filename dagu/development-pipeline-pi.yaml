@@ -92,8 +92,8 @@ steps:
                     spec="" plan="" plan_cross_check="" test="" cross_check="" implement="" review_cycle=""
                     ;;
                 claude-mode)
-                    spec="$claude high"
-                    plan="$claude high"
+                    spec="$claude medium"
+                    plan="$claude medium"
                     plan_cross_check="$claude medium"
                     test="$claude medium"
                     cross_check="$claude medium"
@@ -110,8 +110,8 @@ steps:
                     review_cycle="$gpt medium"
                     ;;
                 custom-mode)
-                    spec="$claude high"
-                    plan="$claude high"
+                    spec="$claude medium"
+                    plan="$claude medium"
                     plan_cross_check="$gpt medium"
                     test="$gpt medium"
                     cross_check="$claude medium"
