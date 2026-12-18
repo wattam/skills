@@ -1,5 +1,5 @@
 description: >
-    Run dagu-spec → dagu-plan → dagu-cross-check (spec-plan loop) → dagu-test → dagu-cross-check (all loop) → dagu-implement → dagu-review/dagu-address-review (loop) with Pi.
+    Run dagu-spec → dagu-plan → dagu-cross-check (spec-plan) → dagu-test → dagu-cross-check (all) → dagu-implement → dagu-review/dagu-address-review (loop) with Pi.
     The dagu- skills answer their own questions when evidence supports an answer. Other questions pause the run at a human task.
 queue: development-pipeline
 working_dir: ${PROJECT_DIR}
@@ -208,8 +208,8 @@ steps:
                 rewind_to: plan
                 form: *answers_form
 
-    # Checks spec ↔ plan before tests. Repeats until a clean pass or blocked, at most 2 passes.
-    # If the final pass ends done, continue to test even if it found and resolved findings.
+    # Checks spec ↔ plan before tests. Runs one pass.
+    # If the pass ends done, continue to test even if it found and resolved findings.
     -   id: plan_cross_check
         depends: [ plan_answers ]
         action: harness.run
@@ -223,11 +223,6 @@ steps:
         output_schema: *stage_schema
         output: PLAN_CROSS_CHECK
         retry_policy: *stage_retry
-        repeat_policy:
-            repeat: until
-            condition: "${PLAN_CROSS_CHECK.status}:${PLAN_CROSS_CHECK.findings}"
-            expected: "re:^(blocked:.*|done:0)$"
-            limit: 2
 
     -   id: plan_cross_check_answers
         depends: [ plan_cross_check ]
@@ -238,7 +233,7 @@ steps:
         continue_on: skipped
         with:
             prompt: |
-                spec-plan cross-check is blocked with open findings. Its last pass found ${PLAN_CROSS_CHECK.findings} findings in total, fixed, dropped as intended, or open.
+                spec-plan cross-check is blocked with open findings. It found ${PLAN_CROSS_CHECK.findings} findings in total, fixed, dropped as intended, or open.
                 Push back with answers to the questions below. Complete ends the run.
                 ${PLAN_CROSS_CHECK.questions}
             push_back:
@@ -274,8 +269,8 @@ steps:
                 rewind_to: test
                 form: *answers_form
 
-    # Repeats until a clean pass or blocked, at most 2 passes.
-    # If the final pass ends done, continue to implement even if it found and resolved findings.
+    # Checks spec ↔ plan ↔ tests. Runs one pass.
+    # If the pass ends done, continue to implement even if it found and resolved findings.
     -   id: cross_check
         depends: [ test_answers ]
         action: harness.run
@@ -289,11 +284,6 @@ steps:
         output_schema: *stage_schema
         output: CROSS_CHECK
         retry_policy: *stage_retry
-        repeat_policy:
-            repeat: until
-            condition: "${CROSS_CHECK.status}:${CROSS_CHECK.findings}"
-            expected: "re:^(blocked:.*|done:0)$"
-            limit: 2
 
     -   id: cross_check_answers
         depends: [ cross_check ]
@@ -304,7 +294,7 @@ steps:
         continue_on: skipped
         with:
             prompt: |
-                cross-check is blocked with open findings. Its last pass found ${CROSS_CHECK.findings} findings in total, fixed, dropped as intended, or open.
+                cross-check is blocked with open findings. It found ${CROSS_CHECK.findings} findings in total, fixed, dropped as intended, or open.
                 Push back with answers to the questions below. Complete ends the run.
                 ${CROSS_CHECK.questions}
             push_back:

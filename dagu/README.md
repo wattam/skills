@@ -78,25 +78,25 @@ Pass the mode as a parameter, for example `MODE=custom-mode`.
 
 ```
 preflight → harness_settings → spec → plan
-  → plan_cross_check   (spec ↔ plan only, until 0 findings, at most 2 passes)
+  → plan_cross_check   (spec ↔ plan only, one pass)
   → test
-  → cross_check        (spec ↔ plan ↔ tests, until 0 findings, at most 2 passes)
+  → cross_check        (spec ↔ plan ↔ tests, one pass)
   → implement
   → review_cycle       (review → address-review, until 0 review issues, at most 2 cycles)
   → report
 ```
 
 - Each stage runs its skill in a fresh Pi session: `/skill:dagu-spec ${REQUEST}`, then `/skill:dagu-<stage> <spec folder>`.
-- `MODE` sets the model and thinking level per stage. See [Modes](#modes). Every pass of a loop uses the same settings. The `harness_settings` step picks the settings once per run. A retry keeps the settings of the original run.
-- `plan_cross_check` invokes `/skill:dagu-cross-check <spec folder> spec-plan`. It ignores existing test documents and test files. `test` starts only after this loop reports `done`.
-- `cross_check` invokes `/skill:dagu-cross-check <spec folder> all` after `test`. Both cross-check loops count all findings discovered in the last pass, including those fixed or dropped as intended. Each loop stops early on a clean or blocked pass. On reaching the limit with `done`, the workflow continues to the next stage even if the last pass found issues: a `done` pass leaves no open finding.
+- `MODE` sets the model and thinking level per stage. See [Modes](#modes). Every review cycle uses the same settings. The `harness_settings` step picks the settings once per run. A retry keeps the settings of the original run.
+- `plan_cross_check` invokes `/skill:dagu-cross-check <spec folder> spec-plan`. It ignores existing test documents and test files. `test` starts only after this step reports `done`.
+- `cross_check` invokes `/skill:dagu-cross-check <spec folder> all` after `test`. Each cross-check runs one pass and counts all findings, including those fixed or dropped as intended. On `done`, the workflow continues to the next stage even if the pass found issues: a `done` pass leaves no open finding.
 - Each stage ends with the JSON line its skill's `## Result` section defines. See **Result line** in [Differences from `development-pipeline`](#differences-from-development-pipeline). The workflow checks it against a JSON schema. Output in any other form fails the step after one retry.
 - `review_cycle` is a sub-workflow named `review-cycle` in the same file. Dagu repeats single steps, and this loop needs two skills. On reaching the limit with `done`, the workflow continues to `report` even if the last review found issues.
 - `report` lists the stage documents, states whether review issues remain unresolved, and names the skill to run next.
 
 ## Pauses
 
-Every stage has a human task, `<stage>_answers`. It opens only when the stage ends `blocked`. The loops never pause on their limit. The pre-test cross-check uses `plan_cross_check_answers`; the post-test cross-check uses `cross_check_answers`. Review uses `review_answers`.
+Every stage has a human task, `<stage>_answers`. It opens only when the stage ends `blocked`. The review loop never pauses on its limit. The pre-test cross-check uses `plan_cross_check_answers`; the post-test cross-check uses `cross_check_answers`. Review uses `review_answers`.
 
 - Push back: re-runs the stage with your input. Answer the questions.
 - Complete: ends the run. Dagu still marks that run `Succeeded`.

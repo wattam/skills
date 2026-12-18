@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 Start this skill now, without waiting for a further request.
 
-Flow: `dagu-spec → dagu-plan → dagu-cross-check (spec-plan) → dagu-test → dagu-cross-check (all) → dagu-implement → dagu-review → dagu-address-review`. A workflow orchestrator runs each stage unattended in a fresh session. Loops stop on a clean pass or when blocked. The orchestrator runs up to 2 passes per cross-check scope and 3 review cycles without human input.
+Flow: `dagu-spec → dagu-plan → dagu-cross-check (spec-plan) → dagu-test → dagu-cross-check (all) → dagu-implement → dagu-review → dagu-address-review`. A workflow orchestrator runs each stage unattended in a fresh session. The orchestrator runs one pass per cross-check scope and up to 2 review cycles without human input. The review loop stops on a clean review or when blocked.
 
 ## Inputs
 
