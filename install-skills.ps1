@@ -14,7 +14,7 @@ if (Test-Path -LiteralPath $retiredLauncher)
     Remove-Item -LiteralPath $retiredLauncher -Recurse -Force
 }
 
-$skillRoots = 'development-pipeline', 'dagu\skills', 'utility' | ForEach-Object { Join-Path $PSScriptRoot $_ }
+$skillRoots = 'development-pipeline', 'agent-pipeline', 'dagu\skills', 'utility' | ForEach-Object { Join-Path $PSScriptRoot $_ }
 Get-ChildItem -LiteralPath $skillRoots -Filter SKILL.md -File -Recurse | ForEach-Object {
     Copy-Item -LiteralPath $_.DirectoryName -Destination $destination -Recurse -Force
 }

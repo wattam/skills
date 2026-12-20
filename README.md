@@ -27,6 +27,7 @@ Re-run the relevant script after editing a skill to pick up changes. Both instal
 Each category has its own `README.md` (usage) and `AGENTS.md` (authoring conventions):
 
 - **`development-pipeline/`** — skills that form one feature-development workflow (spec → plan → test → cross-check → implement → review → address-review). See `development-pipeline/README.md`.
+- **`agent-pipeline/`** - `/pipeline` runs the ordinary development skills in interactive Pi sessions through Herdr. See `agent-pipeline/README.md`.
 - **`dagu/`** — a [Dagu](https://docs.dagu.sh/) workflow that runs the pipeline unattended with Pi. Its `skills/` folder holds unattended copies of the `development-pipeline` skills and `pi-dagu-pipeline`, which starts a run and relays questions to you. The stage copies never ask questions directly; they end `blocked` instead. See `dagu/README.md`.
 - **`utility/`** — standalone skills, each doing one self-contained job. See `utility/README.md`.
 
