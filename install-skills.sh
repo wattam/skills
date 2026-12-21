@@ -2,11 +2,13 @@
 set -euo pipefail
 
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
-destination="${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/skills"
+pi_destination="${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/skills"
+claude_destination="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills"
 
-mkdir -p -- "$destination"
-rm -rf -- "$destination/claude-dagu-pipeline"
-find development-pipeline agent-pipeline dagu/skills utility -type f -name SKILL.md -print0 |
+mkdir -p -- "$pi_destination" "$claude_destination"
+find development-pipeline agent-pipeline utility -type f -name SKILL.md -print0 |
     while IFS= read -r -d '' skill_file; do
-        cp -R -- "${skill_file%/*}" "$destination/"
+        for destination in "$pi_destination" "$claude_destination"; do
+            cp -R -- "${skill_file%/*}" "$destination/"
+        done
     done

@@ -1,6 +1,6 @@
 ---
 name: pipeline
-description: Run the development pipeline in interactive Pi sessions through Herdr. Decide batched findings, read the artifacts and continue interrupted stages in place.
+description: Run the development pipeline in interactive Pi or Claude Code sessions through Herdr. Decide batched findings, read the artifacts and continue interrupted stages in place.
 disable-model-invocation: true
 ---
 
@@ -11,38 +11,45 @@ Coordinate the work. Do not implement it yourself. Use Git read-only. Never edit
 ## Inputs
 
 - A feature or bug description as text or a file path. Required.
-- Optional mode: `default`, `claude-mode`, `gpt-mode`, or `custom-mode`. It sets the model and thinking level per stage. Default: `default`.
-- Optional model or thinking overrides for the whole run, a stage, or an individual invocation, in natural language. They apply with or without a mode. See `## Launch settings`.
+- Optional mode: `default`, `claude-mode`, `gpt-mode`, or `custom-mode`. It sets the harness, model and effort per stage. Default: `default`.
+- Optional harness, model or effort overrides for the whole run, a stage, or an individual invocation, in natural language. They apply with or without a mode. See `## Launch settings`.
 
 ## Start
 
 - Run every stage in the current working directory where this skill was called. Resolve input file paths to absolute paths. Read the request and project instructions.
-- Require a Herdr terminal, `hc`, `pi`, and Git. Resolve the seven ordinary `SKILL.md` files by name beside this installed skill's folder. Never use `dagu-*`.
-- Keep the request, spec folder, current stage, cycle, terminal addresses, session IDs, decisions and outstanding items in this conversation only. No run files, scheduler or helper scripts. Run one stage at a time. Do not leave two sessions working on the same files.
+- Require a Herdr terminal, `hc`, Git, and the command of each harness this run uses: `pi` for Pi, `claude` for Claude Code. Check them before the first stage. Resolve the seven ordinary `SKILL.md` files by name beside this installed skill's folder.
+- Keep the request, spec folder, current stage, cycle, terminal addresses, harnesses, session IDs, decisions and outstanding items in this conversation only. No run files, scheduler or helper scripts. Run one stage at a time. Do not leave two sessions working on the same files.
 
 ## Launch settings
 
-Without a requested mode or override, omit both `--model` and `--thinking`. Do not inspect, capture, copy or enforce defaults. Each new Pi uses its current defaults. Never undo manual changes in a live session.
+Each harness has one bound profile:
 
-- `default`: both fields unset.
-- `claude-mode`: `claude-agent/opus`, medium throughout.
-- `gpt-mode`: `openai/gpt-6.3-astra`, medium throughout.
-- `custom-mode`: medium throughout. Use the following independent assignments:
+| Profile | Harness | Model | Effort | Flags |
+| --- | --- | --- | --- | --- |
+| Pi | Pi | GPT-6.3 Astra | medium | `--model openai/gpt-6.3-astra --thinking medium` |
+| Claude Code | Claude Code | Opus 5.6 | low | `--model claude-opus-5-6 --effort low` |
 
-| Invocation | Model |
+Modes:
+
+- `default`: run every stage in the harness that is running this skill, Pi or Claude Code. Do not use a profile. Omit the model and effort flags so each session uses the defaults configured in that harness.
+- `claude-mode`: Claude Code profile for every stage.
+- `gpt-mode`: Pi profile for every stage.
+- `custom-mode`: use the following independent assignments:
+
+| Invocation | Profile |
 | --- | --- |
-| spec, plan | `claude-agent/opus` |
-| cross-check before tests, test | `openai/gpt-6.3-astra` |
-| cross-check after tests | `claude-agent/opus` |
-| implement | `openai/gpt-6.3-astra` |
-| review 1 | `openai/gpt-6.3-astra` |
-| address-review 1 | Opus 5.5 |
-| review 2 | Opus 5.5 |
-| address-review 2 | `openai/gpt-6.3-astra` |
+| spec, plan | Claude Code |
+| cross-check before tests, test | Pi |
+| cross-check after tests | Claude Code |
+| implement | Pi |
+| review 1 | Pi |
+| address-review 1 | Claude Code |
+| review 2 | Claude Code |
+| address-review 2 | Pi |
 
-Apply explicit changes per field over the mode, most specific first (individual invocation, stage, whole run). Leave unspecified fields unchanged. `default` for a field clears its flag. Apply later instructions to upcoming launches. Never infer an address-review setting from review or vice versa.
+Apply explicit changes per field over the mode, most specific first (individual invocation, stage, whole run). A harness override first replaces the mode's model and effort with that harness's profile. Explicit model and effort overrides then replace only their own field. Without a harness override, leave unspecified fields unchanged. `default` for a model or effort clears its flag. Apply later instructions to upcoming launches. Never infer an address-review setting from review or vice versa.
 
-For explicit model choices only, verify exact provider and model IDs with `pi --list-models`. Opus 5.5 means that exact version, not the floating `opus` alias. If only `openrouter/anthropic/claude-opus-5.5` is available, confirm use of OpenRouter once before routing project data there unless already authorized. Pause on unavailable or ambiguous settings. Never substitute a model, provider or effort.
+Do not inspect, copy or enforce configured defaults. Never undo manual changes in a live session. Never pass permission flags. Verify an overridden Pi model ID with `pi --list-models`. Pause on unavailable or ambiguous settings. Never substitute a harness, model, provider or effort.
 
 ## Stage sequence
 
@@ -63,19 +70,22 @@ Run each cross-check once. Resolve its batches within that session. Require zero
 
 ## Start and monitor a session
 
-Generate a fresh UUID for Pi and a short unique terminal name per invocation. Set `cwd` to the directory where this skill was called. Pass the prompt as one safely quoted argument, never as shell source. Use the absolute installed skill path in the prompt. Launch with:
+Generate a fresh UUID for the session and a short unique terminal name per invocation. Set `cwd` to the directory where this skill was called. Pass the prompt as one safely quoted argument, never as shell source. Use the absolute installed skill path in the prompt. Launch with the command for the stage's harness:
 
 ```sh
+# Pi
 hc run --bg --json --cwd "$cwd" --name "$name" -- pi --session-id "$uuid" -- "$prompt"
+# Claude Code
+hc run --bg --json --cwd "$cwd" --name "$name" -- claude --session-id "$uuid" -- "$prompt"
 ```
 
-Insert only requested `--model <provider/id>` and `--thinking <level>` flags before Pi's `--`. Record the returned address. Do not use print mode. If `first_message.sent` is explicitly false, inspect readiness before delivering the missing task. Never send a duplicate on startup idle.
+Insert the model and effort flags from `## Launch settings`, if any, directly after `"$uuid"`. Record the returned address and harness. Do not use print mode or `claude --bg`. If `first_message.sent` is explicitly false, inspect readiness before delivering the missing task. Never send a duplicate on startup idle.
 
 Start the prompt with `Read and execute <absolute SKILL.md path> now with the following input and invocation-specific overrides.` Include the input, scope and these instructions in **every** launch:
 
 > Follow the skill except where these instructions override its interview, approval and finding resolution rules. Work only on this stage. Do not delegate. Use Git read-only.
 >
-> Investigate before asking. Collect all currently discoverable gaps, conflicts, findings and approvals into one numbered batch instead of handling them one at a time. Include evidence, locations, impact and a recommendation when supported. Do not decide or apply a resolution yourself. End the turn with `QUESTIONS` and wait for my answers. Do not ask an empty batch. Only raise another batch for newly uncovered items.
+> Investigate before asking. Collect all currently discoverable gaps, conflicts, findings and approvals into one numbered batch instead of handling them one at a time. Include evidence, locations, impact and a recommendation when supported. Do not decide or apply a resolution yourself. Write the batch as plain text in your reply. Never use an interactive question dialog or plan mode. End the turn with `QUESTIONS` and wait for my answers. Do not ask an empty batch. Only raise another batch for newly uncovered items.
 >
 > Apply my numbered answers together, respecting the skill's editing limits and execution order. Reflect agreed decisions in the relevant existing document sections. Stop if evidence contradicts an answer. For review, batch questions about unmapped changes first. Report actual defects together in the review document without fixing them. This report is the defect batch; do not wait for approval to write it. For address-review, validate all issues first and present proposed dispositions in one batch before making any edits, including status changes. This overrides the instruction to fix directly without asking.
 >
@@ -83,7 +93,8 @@ Start the prompt with `Read and execute <absolute SKILL.md path> now with the fo
 
 Do not explain the orchestration, terminal transport or identities of the participants. Use ordinary instructions and replies. Never require the stage to run `hc`.
 
-- Wait for the active turn with `hc wait --children any` or `hc wait <address>`. One wait per tool call. On timeout, wait again. On a message, return from the tool call to receive it. Distinguish unrelated notifications and startup from a completed turn.
+- Wait for the active turn with `hc wait --children any` or `hc wait <address>`. One wait per tool call, in the foreground. Set the shell tool timeout above the wait timeout (`--timeout <seconds>`, default 180). On timeout, check `hc get <address>`, then wait again. On a message, return from the tool call to receive it. Distinguish unrelated notifications and startup from a completed turn.
+- If the status is `blocked`, or still null after a timeout, read the screen. For a first-run setup, login, folder trust or permission dialog, report the terminal and the exact request to me. Let me answer it in that terminal. Then wait again.
 - Use status and the latest reply only. If needed, read `hc read --lines 0 <address>` and expand just enough to capture the complete reply. Do not stream output, load session histories or routinely read reasoning and tool calls. Investigate earlier context only to resolve a specific ambiguity or failure.
 - After each turn that produces files, **read every new or modified pipeline document in full**, including revisions to earlier documents, even when the summary is clear. Check the folder directly for changes and deletions. Read generated or edited source and test outputs too. Use chunks for long files. Do not replace artifact reads with terminal summaries. Verify the expected outputs before advancing. Ask the same session to correct missing or inconsistent results.
 - Report each completed stage in one short line. Do not narrate waits. Keep finished sessions idle. Do not stop a session without permission.
@@ -99,6 +110,6 @@ Do not explain the orchestration, terminal transport or identities of the partic
 
 Quota exhaustion is a pause, not a new invocation. Report the stage and terminal. Leave the session intact. Wait for me to restore access, change the model myself or request continuation. Never switch automatically. On resume check `hc get <address>` first. If already working, wait. If finished, collect the result. Otherwise ask the same session to verify partial edits and in-flight commands, then continue from the first incomplete action without replaying completed work.
 
-If the process exited, verify no worker is still active and reopen the saved session from the same directory with `pi --session <uuid>` under `hc run --bg`. Wait for readiness before sending the continuation instruction. Do not repeat the original task or reapply launch flags. If the session cannot be recovered, ask before starting over. Never equate an idle terminal, an error or a missing report alone with success.
+If the process exited, verify no worker is still active and reopen the saved session from the same directory under `hc run --bg`, with `pi --session <uuid>` for Pi or `claude --resume <uuid>` for Claude Code. Wait for readiness before sending the continuation instruction. Do not repeat the original task or reapply launch flags. If the session cannot be recovered, ask before starting over. Never equate an idle terminal, an error or a missing report alone with success.
 
 Finish with the spec folder, artifact paths, decisions, test and acceptance results, review cycles, outstanding issues and blockers. Distinguish a clean review from reaching the cycle limit. If interrupted, state the last verified stage and what is needed to continue.

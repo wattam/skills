@@ -1,20 +1,24 @@
 $ErrorActionPreference = 'Stop'
 
-$agentDir = $env:PI_CODING_AGENT_DIR
-if (-not $agentDir)
+$piDir = $env:PI_CODING_AGENT_DIR
+if (-not $piDir)
 {
-    $agentDir = Join-Path $HOME '.pi\agent'
+    $piDir = Join-Path $HOME '.pi\agent'
 }
-$destination = Join-Path $agentDir 'skills'
-New-Item -ItemType Directory -Path $destination -Force | Out-Null
-
-$retiredLauncher = Join-Path $destination 'claude-dagu-pipeline'
-if (Test-Path -LiteralPath $retiredLauncher)
+$claudeDir = $env:CLAUDE_CONFIG_DIR
+if (-not $claudeDir)
 {
-    Remove-Item -LiteralPath $retiredLauncher -Recurse -Force
+    $claudeDir = Join-Path $HOME '.claude'
 }
+$piDestination = Join-Path $piDir 'skills'
+$claudeDestination = Join-Path $claudeDir 'skills'
+$destinations = $piDestination, $claudeDestination
+New-Item -ItemType Directory -Path $destinations -Force | Out-Null
 
-$skillRoots = 'development-pipeline', 'agent-pipeline', 'dagu\skills', 'utility' | ForEach-Object { Join-Path $PSScriptRoot $_ }
+$skillRoots = 'development-pipeline', 'agent-pipeline', 'utility' | ForEach-Object { Join-Path $PSScriptRoot $_ }
 Get-ChildItem -LiteralPath $skillRoots -Filter SKILL.md -File -Recurse | ForEach-Object {
-    Copy-Item -LiteralPath $_.DirectoryName -Destination $destination -Recurse -Force
+    foreach ($destination in $destinations)
+    {
+        Copy-Item -LiteralPath $_.DirectoryName -Destination $destination -Recurse -Force
+    }
 }
