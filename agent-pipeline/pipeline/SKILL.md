@@ -25,9 +25,9 @@ Coordinate the work. Do not implement it yourself. Use Git read-only. Never edit
 Without a requested mode or override, omit both `--model` and `--thinking`. Do not inspect, capture, copy or enforce defaults. Each new Pi uses its current defaults. Never undo manual changes in a live session.
 
 - `default`: both fields unset.
-- `claude-mode`: `anthropic/claude-opus-5-6`, medium throughout.
+- `claude-mode`: `anthropic/claude-opus-5-6`, low throughout.
 - `gpt-mode`: `openai/gpt-6.3-astra`, medium throughout.
-- `custom-mode`: medium throughout. Use the following independent assignments:
+- `custom-mode`: low for `anthropic/claude-opus-5-6`, medium for `openai/gpt-6.3-astra`. Use the following independent assignments:
 
 | Invocation | Model |
 | --- | --- |
