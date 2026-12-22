@@ -12,13 +12,15 @@ if (-not $claudeDir)
 }
 $piDestination = Join-Path $piDir 'skills'
 $claudeDestination = Join-Path $claudeDir 'skills'
-$destinations = $piDestination, $claudeDestination
-New-Item -ItemType Directory -Path $destinations -Force | Out-Null
+New-Item -ItemType Directory -Path $piDestination, $claudeDestination -Force | Out-Null
 
-$skillRoots = 'development-pipeline', 'agent-pipeline', 'utility' | ForEach-Object { Join-Path $PSScriptRoot $_ }
-Get-ChildItem -LiteralPath $skillRoots -Filter SKILL.md -File -Recurse | ForEach-Object {
-    foreach ($destination in $destinations)
-    {
-        Copy-Item -LiteralPath $_.DirectoryName -Destination $destination -Recurse -Force
+function Install-Skills([string]$Destination, [string[]]$Categories)
+{
+    $skillRoots = $Categories | ForEach-Object { Join-Path $PSScriptRoot $_ }
+    Get-ChildItem -LiteralPath $skillRoots -Filter SKILL.md -File -Recurse | ForEach-Object {
+        Copy-Item -LiteralPath $_.DirectoryName -Destination $Destination -Recurse -Force
     }
 }
+
+Install-Skills $piDestination 'development-pipeline', 'agent-pipeline', 'utility'
+Install-Skills $claudeDestination 'development-pipeline', 'utility'

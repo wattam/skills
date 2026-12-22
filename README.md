@@ -18,7 +18,7 @@ On Windows, run from PowerShell:
 .\install-skills.ps1
 ```
 
-Both scripts copy every skill into the Pi and Claude Code skills directories:
+Both scripts copy the skills into the Pi and Claude Code skills directories. `agent-pipeline/` skills are Pi only and are not copied to Claude Code.
 
 | Agent | macOS or Linux | Windows | Override |
 | --- | --- | --- | --- |
@@ -32,7 +32,7 @@ Re-run the relevant script after editing a skill to pick up changes.
 Each category has its own `README.md` (usage) and `AGENTS.md` (authoring conventions):
 
 - **`development-pipeline/`** — skills that form one feature-development workflow (spec → plan → test → cross-check → implement → review → address-review). See `development-pipeline/README.md`.
-- **`agent-pipeline/`** - `/pipeline` runs the ordinary development skills in interactive Pi or Claude Code sessions through Herdr. See `agent-pipeline/README.md`.
+- **`agent-pipeline/`** - `/pipeline` runs the ordinary development skills in interactive Pi sessions through Herdr. See `agent-pipeline/README.md`.
 - **`utility/`** — standalone skills, each doing one self-contained job. See `utility/README.md`.
 
 See `AGENTS.md` for the conventions shared across every skill.
