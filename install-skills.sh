@@ -18,3 +18,12 @@ install_skills() {
 
 install_skills "$pi_destination" development-pipeline agent-pipeline utility
 install_skills "$claude_destination" development-pipeline utility
+
+# "default" is a symlink to the active Blood toolchain.
+blood_skill="${BLOOD_HOME:-$HOME/.blood}/default/share/skill"
+if [[ -f "$blood_skill/SKILL.md" ]]; then
+    for destination in "$pi_destination" "$claude_destination"; do
+        rm -rf -- "$destination/blood"
+        cp -R -- "$blood_skill" "$destination/blood"
+    done
+fi

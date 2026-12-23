@@ -24,3 +24,26 @@ function Install-Skills([string]$Destination, [string[]]$Categories)
 
 Install-Skills $piDestination 'development-pipeline', 'agent-pipeline', 'utility'
 Install-Skills $claudeDestination 'development-pipeline', 'utility'
+
+$bloodCommand = Get-Command blood.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+$bloodRoot = if ($bloodCommand)
+{
+    Split-Path (Split-Path $bloodCommand.Source)
+}
+else
+{
+    Join-Path $env:LOCALAPPDATA 'Programs\Blood'
+}
+$bloodSkill = Join-Path $bloodRoot 'share\blood\skill'
+if (Test-Path -LiteralPath (Join-Path $bloodSkill 'SKILL.md') -PathType Leaf)
+{
+    foreach ($destination in $piDestination, $claudeDestination)
+    {
+        $bloodDestination = Join-Path $destination 'blood'
+        if (Test-Path -LiteralPath $bloodDestination)
+        {
+            Remove-Item -LiteralPath $bloodDestination -Recurse -Force
+        }
+        Copy-Item -LiteralPath $bloodSkill -Destination $bloodDestination -Recurse
+    }
+}

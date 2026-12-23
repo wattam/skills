@@ -25,7 +25,12 @@ Both scripts copy the skills into the Pi and Claude Code skills directories. `ag
 | Pi | `~/.pi/agent/skills` | `%USERPROFILE%\.pi\agent\skills` | `$PI_CODING_AGENT_DIR/skills` |
 | Claude Code | `~/.claude/skills` | `%USERPROFILE%\.claude\skills` | `$CLAUDE_CONFIG_DIR/skills` |
 
-Re-run the relevant script after editing a skill to pick up changes.
+If [Blood](https://github.com/anomalyco/blood) is installed, both scripts also install its bundled skill as `blood` for both agents, replacing any existing `blood` skill. The skill comes from the active Blood version:
+
+- macOS or Linux: `${BLOOD_HOME:-~/.blood}/default/share/skill`
+- Windows: `share\blood\skill` under the install root of the `blood.exe` on `PATH`, else under `%LOCALAPPDATA%\Programs\Blood`
+
+Re-run the relevant script after editing a skill or updating Blood to pick up changes.
 
 ## Categories
 
