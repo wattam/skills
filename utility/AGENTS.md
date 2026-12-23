@@ -8,3 +8,4 @@ Each skill here is invoked on its own and shares no artifact chain:
 - `push-review` — posts a local review file to a GitHub pull request as inline review comments.
 - `pull-review` — writes all review activity of a GitHub pull request to `REVIEW.md`.
 - `commit` — commits staged or specified files with a Conventional Commits message after approval.
+- `herdr-subagent` - starts and manages subagents in Herdr terminals through the `hc` CLI.

@@ -63,13 +63,17 @@ Run each cross-check once. Resolve its batches within that session. Require zero
 
 ## Start and monitor a session
 
-Generate a fresh UUID for Pi and a short unique terminal name per invocation. Set `cwd` to the directory where this skill was called. Pass the prompt as one safely quoted argument, never as shell source. Use the absolute installed skill path in the prompt. Launch with:
+Generate a fresh UUID for Pi and a short unique terminal name per invocation. Set `cwd` to the directory where this skill was called. Launch Pi without the prompt, wait until it is ready, then send the prompt:
 
 ```sh
-hc run --bg --json --cwd "$cwd" --name "$name" -- pi --session-id "$uuid" -- "$prompt"
+hc run --bg --json --cwd "$cwd" --name "$name" -- pi --session-id "$uuid"
+hc wait <address>
+hc send --wait <address> "$prompt"
 ```
 
-Insert only requested `--model <provider/id>` and `--thinking <level>` flags before Pi's `--`. Record the returned address. Do not use print mode. If `first_message.sent` is explicitly false, inspect readiness before delivering the missing task. Never send a duplicate on startup idle.
+Append only requested `--model <provider/id>` and `--thinking <level>` flags to the `pi` command. Record the returned address. Do not use print mode. Send only once the status is `idle`. Do not pass the prompt in `hc run`: `hc wait` then returns before the task starts. Pass the prompt as one safely quoted argument, never as shell source. Use the absolute installed skill path in the prompt.
+
+Sessions are children of your terminal and end when it ends.
 
 Start the prompt with `Read and execute <absolute SKILL.md path> now with the following input and invocation-specific overrides.` Include the input, scope and these instructions in **every** launch:
 
@@ -83,11 +87,16 @@ Start the prompt with `Read and execute <absolute SKILL.md path> now with the fo
 
 Do not explain the orchestration, terminal transport or identities of the participants. Use ordinary instructions and replies. Never require the stage to run `hc`.
 
-- Wait for the active turn with `hc wait --children any` or `hc wait <address>`. One wait per tool call. On timeout, check `hc get <address>`, then wait again. On a message, return from the tool call to receive it. Distinguish unrelated notifications and startup from a completed turn.
+- `hc send --wait` and `hc wait <address>` return when the turn ends. One wait per tool call. Never loop, sleep or poll. The default limit is 180 seconds. Change it with `--timeout <seconds>` and keep your shell tool's timeout above it.
+- On `reason: timeout`, the session is still running. Check `hc get <address>`, then continue with `hc wait <address>`. On `reason: message`, end the tool call to receive the message. Distinguish unrelated notifications from a completed turn.
+- `idle` and `done` both mean that no turn is running. `turn` in `hc get <address>` counts completed turns. `turn: 0` means that the first turn has not completed.
+- On `not_started` or a failed send, read the screen before resending. The text may have arrived.
+- On `error`, read the screen for the cause. Handle quota exhaustion per `## Interruption and finish`. Otherwise ask the same session to continue, or report the blocker to me.
+- If a stage leaves its scope, stop its turn with `hc interrupt <address>`, then send a correction to the same session.
 - If the status is `blocked`, or still null after a timeout, read the screen with `hc read --lines 0 <address>`. For a project trust, login, setup or permission dialog, report the terminal and the exact request to me. Let me answer it in that terminal. Then wait again.
-- Use status and the latest reply only. If needed, read `hc read --lines 0 <address>` and expand just enough to capture the complete reply. Do not stream output, load session histories or routinely read reasoning and tool calls. Investigate earlier context only to resolve a specific ambiguity or failure.
+- Use status and the latest reply only. If needed, read `hc read --lines 0 <address>` and expand just enough with `hc read --lines <count> <address>` to capture the complete reply. History is available only after the turn ends. While the status is `working`, `blocked` or `error`, only the visible screen is returned. Do not stream output, load session histories or routinely read reasoning and tool calls. Investigate earlier context only to resolve a specific ambiguity or failure.
 - After each turn that produces files, **read every new or modified pipeline document in full**, including revisions to earlier documents, even when the summary is clear. Check the folder directly for changes and deletions. Read generated or edited source and test outputs too. Use chunks for long files. Do not replace artifact reads with terminal summaries. Verify the expected outputs before advancing. Ask the same session to correct missing or inconsistent results.
-- Report each completed stage in one short line. Do not narrate waits. Keep finished sessions idle. Do not stop a session without permission.
+- Report each completed stage in one short line. Do not narrate waits. Keep finished sessions idle. Do not end a session without permission. With permission, run `hc kill <address>`, then `hc rm <address>`. Never touch terminals you did not start.
 
 ## Decide batches
 

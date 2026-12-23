@@ -27,3 +27,7 @@ Run `/pull-review` with a GitHub pull request URL to write every review, inline 
 ## `commit`
 
 Run `/commit` to commit the staged changes, or `/commit <paths>` to commit only those tracked files. It writes a concise Conventional Commits message, shows it for approval, and commits after you approve. It never stages files; untracked files must be staged first.
+
+## `herdr-subagent`
+
+Run `/herdr-subagent`, optionally with a task, to have the agent start, steer, wait for and clean up subagents through the `hc` CLI. Requires a Herdr terminal.
