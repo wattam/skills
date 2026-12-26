@@ -4,8 +4,6 @@ description: Review code changes.
 disable-model-invocation: true
 ---
 
-Start this skill now, without waiting for a further request.
-
 ## Main Objective
 
 Review code changes against loose context and write a `REVIEW.md`.

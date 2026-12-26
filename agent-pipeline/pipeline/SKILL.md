@@ -4,8 +4,6 @@ description: Run the development pipeline in interactive Pi sessions through Her
 disable-model-invocation: true
 ---
 
-Start this skill now, without waiting for a further request.
-
 Coordinate the work. Do not implement it yourself. Use Git read-only. Never edit the project or pipeline documents yourself.
 
 ## Inputs

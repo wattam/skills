@@ -2,9 +2,10 @@
 
 Each skill here is invoked on its own and shares no artifact chain with any other. See `../README.md` for installation.
 
-## `init-agents-md`
+## `agents-md`
 
-Run `/init-agents-md` inside any repo to write a minimal `AGENTS.md` at its root from an investigation of the repo plus a short interview. Every line must earn its place: only information an agent
+Run `/agents-md` inside any repo to create a minimal `AGENTS.md` at its root, or update the existing one, from an investigation of the repo plus a short interview. When updating, name a specific change to
+limit the scope, or give none to audit the whole file. Every line must earn its place: only information an agent
 could not infer from the repo itself.
 
 ## `solo-review`
